@@ -1,0 +1,16 @@
+{
+  "name": "xingji-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "星际大时代 · 后端世界模拟器",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test --test-reporter=spec test/",
+    "live:eval": "node live/eval.js",
+    "live:chat": "node live/chat.js",
+    "live:headline": "node live/headline.js",
+    "live:soak": "node live/soak.js"
+  }
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>星际大时代</title>
+  <link rel="preload" href="fonts/fusion-pixel-12px-zh_hans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/desktop.css">
+  <link rel="stylesheet" href="css/apps.css">
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body class="launching">
+  <main id="launch">
+    <div class="game-menu">
+      <h1>星际大时代</h1>
+      <button class="game-key" data-new>新游戏</button>
+      <button class="game-key" data-continue>继续游戏</button>
+    </div>
+    <section class="save-panel" hidden></section>
+  </main>
+  <aside id="alerts" aria-live="polite" aria-label="通知"></aside>
+  <div id="wallpaper" aria-hidden="true"></div>
+  <div class="screen-shade" aria-hidden="true"></div>
+  <header class="topbar">
+    <button class="brand" id="about-button" aria-label="关于本机" title="关于本机">
+      <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27C11 24 6 20 6 14c0-4 3-7 7-7 2 0 3 1 4 3 1-2 3-3 5-3 4 0 6 3 6 7 0 6-5 10-12 13Z"/><path d="M16 10c0-5 3-7 7-7-1 4-3 6-7 7ZM16 11c-2 3-2 7 0 10"/></svg></span>
+    </button>
+    <div class="top-right"><span class="signal" aria-label="信号正常"><i></i><i></i><i></i><i></i></span><div class="clock"><span id="date"></span><strong id="time">--:--</strong></div></div>
+  </header>
+  <main id="desktop" aria-label="桌面"><div id="windows"></div></main>
+  <div id="dock-zone">
+    <nav class="dock" aria-label="应用程序">
+      <button id="store-button" data-app="store" class="dock-app" aria-label="应用市场">
+        <img class="app-icon" src="art/app-store.png" alt="" draggable="false" width="56" height="56">
+        <span class="dock-tooltip" role="tooltip">应用市场</span><span class="dock-indicator" aria-hidden="true"></span>
+      </button>
+      <button id="xingxun-button" data-app="xingxun" class="dock-app" aria-label="星讯">
+        <img class="app-icon" src="art/app-xingxun.png" alt="" draggable="false" width="56" height="56">
+        <span class="dock-tooltip" role="tooltip">星讯</span><span class="dock-indicator" aria-hidden="true"></span>
+      </button>
+      <button id="settings-button" data-app="settings" class="dock-app" aria-label="设置">
+        <img class="app-icon" src="art/settings.png" alt="" draggable="false" width="56" height="56">
+        <span class="dock-tooltip" role="tooltip">设置</span>
+        <span class="dock-indicator" aria-hidden="true"></span>
+      </button>
+    </nav>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

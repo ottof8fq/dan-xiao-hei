@@ -1,0 +1,137 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {makeWorld,settleRequest,jobsOf} from './helpers.js';
+import {requestContact,removeContact,areFriends,requests,inviteGroup,kickMember,leaveGroup} from '../src/messenger-social.js';
+import {contacts,createGroup,groupDetail,sendGroup,groups} from '../src/messenger.js';
+import {adjustRel} from '../src/actors.js';
+import {knowsEvent,knownRecent} from '../src/ledger.js';
+import {World} from '../src/world.js';
+import {HOUR} from '../src/time.js';
+
+const z='npc:zhou',x='npc:xiaoman',v='npc:vic';
+const create=w=>createGroup(w,{name:'航线',members:[z,x]});
+const row=(w,id)=>w.db.prepare('SELECT * FROM messenger_requests WHERE id=?').get(id);
+function world(t){
+  const w=makeWorld();
+  t.after(()=>{try{assert.deepEqual(w.db.prepare("SELECT kind,note FROM jobs WHERE status='failed'").all(),[]);}finally{w.close();}});
+  return w;
+}
+function savePath(t){
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'xingxun-social-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  return path.join(dir,'save.db');
+}
+test('申请在投递、看见、回信到达之间不提前泄露结果，敌对角色可拒绝',async t=>{
+  const w=world(t),me=w.playerId();
+  adjustRel(w,v,me,{trust:-100});
+  const {id}=requestContact(w,v);
+  assert.equal(requestContact(w,v).id,id);
+  assert.equal(knowsEvent(w,v,row(w,id).event_id),false);
+  await w.runUntil(jobsOf(w,'social.deliver')[0].due_at);
+  assert.equal(knowsEvent(w,v,row(w,id).event_id),true);
+  assert.equal(row(w,id).seen_at,null);
+  assert.equal(requests(w)[0].status,'pending');
+  await w.runUntil(jobsOf(w,'social.see')[0].due_at);
+  assert.equal(row(w,id).status,'rejected');
+  assert.equal(knowsEvent(w,me,row(w,id).result_event_id),false);
+  assert.equal(contacts(w,'red_skull')[0].request,'pending');
+  assert.equal(requests(w)[0].reason,null);
+  await w.runUntil(jobsOf(w,'social.result')[0].due_at);
+  assert.equal(requests(w)[0].status,'rejected');
+  assert.equal(requests(w)[0].unread,true);
+  assert.equal(areFriends(w,me,v),false);
+  assert.ok(!knownRecent(w,me).some(e=>e.type.startsWith('social.')));
+});
+test('群组只向已同意的人投递，拒绝者和待确认者无法收发或补读历史',async t=>{
+  const w=world(t),g=create(w);
+  assert.equal(g.members.length,1);
+  assert.equal(inviteGroup(w,g.id,[z])[0].id,g.invitations.find(r=>r.actorId===z).id);
+  assert.throws(()=>sendGroup(w,g.id,{text:'未加入'},z),/找不到/);
+  assert.throws(()=>sendGroup(w,g.id,{text:'单人'}),/等待/);
+  adjustRel(w,x,w.playerId(),{affinity:-100});
+  w.rng.chance=p=>p>0.1;
+  await w.advance(24*HOUR);
+  const d=groupDetail(w,g.id);
+  assert.equal(d.members.length,2);
+  assert.equal(d.invitations.find(r=>r.actorId===x).status,'rejected');
+  const event=sendGroup(w,g.id,{text:'仅周师傅可见'});
+  settleRequest(w,inviteGroup(w,g.id,[x])[0]);
+  await w.advance(2*HOUR);
+  assert.equal(knowsEvent(w,x,event),false);
+  assert.equal(knowsEvent(w,z,event),true);
+});
+test('踢人撤回在途消息，重新入群只保留一份退群任务，禁止踢自己',async t=>{
+  const w=world(t),g=create(w);
+  for(const r of g.invitations)settleRequest(w,r);
+  const event=sendGroup(w,g.id,{text:'启程'});
+  assert.throws(()=>kickMember(w,g.id,w.playerId()),/退出/);
+  kickMember(w,g.id,x);
+  assert.throws(()=>kickMember(w,g.id,x),/不在/);
+  assert.throws(()=>sendGroup(w,g.id,{text:'回信'},x),/找不到/);
+  settleRequest(w,inviteGroup(w,g.id,[x])[0]);
+  assert.equal(jobsOf(w,'social.group.consider').length,2);
+  await w.advance(2*HOUR);
+  assert.equal(knowsEvent(w,x,event),false);
+  assert.equal(groupDetail(w,g.id).messages[0].recipientCount,1);
+});
+test('NPC 可主动退群，群主离开取消邀请并移交权限，迟到回执无效',async t=>{
+  const w=world(t),g=create(w);
+  for(const r of g.invitations)settleRequest(w,r);
+  adjustRel(w,x,w.playerId(),{trust:-100});
+  w.rng.chance=p=>p===1;
+  await w.advance(13*HOUR);
+  assert.deepEqual(groupDetail(w,g.id).members.map(a=>a.id).sort(),[w.playerId(),z].sort());
+  const r=inviteGroup(w,g.id,[x])[0];
+  w.handlers['social.deliver'](r);
+  w.rng.chance=()=>true;
+  w.handlers['social.see'](r);
+  leaveGroup(w,g.id);
+  w.handlers['social.result'](r);
+  assert.equal(row(w,r.id).status,'cancelled');
+  assert.equal(groups(w).length,0);
+  assert.throws(()=>groupDetail(w,g.id),/找不到/);
+  assert.equal(w.db.prepare('SELECT owner_id FROM chat_groups').get().owner_id,z);
+  assert.equal(w.db.prepare('SELECT COUNT(*) n FROM chat_group_members').get().n,1);
+});
+test('删除解除双方好友关系，保留历史，未决申请可取消且重启不恢复',async t=>{
+  const file=savePath(t);
+  let w=makeWorld({path:file});
+  w.playerSend(z,'留着这条');
+  removeContact(w,z);
+  assert.throws(()=>create(w),/联系人/);
+  const r=requestContact(w,z);
+  removeContact(w,z);
+  w.close();
+  w=World.open({path:file});t.after(()=>w.close());
+  await w.advance(2*HOUR);
+  assert.equal(row(w,r.id).status,'cancelled');
+  assert.equal(areFriends(w,z,w.playerId()),false);
+  assert.equal(areFriends(w,w.playerId(),z),false);
+  assert.equal(w.chatWith(z).messages[0].text,'留着这条');
+  settleRequest(w,requestContact(w,z));
+  assert.equal(areFriends(w,z,w.playerId()),true);
+});
+test('重启保留未决邀请与投递任务，重复申请不会绕过审批',async t=>{
+  const file=savePath(t);
+  let w=makeWorld({path:file});const g=create(w);
+  await w.advance(10000);w.close();
+  w=World.open({path:file});t.after(()=>w.close());
+  inviteGroup(w,g.id,[z,x]);assert.equal(requests(w).length,2);
+  w.rng.chance=p=>p>0.1;
+  await w.advance(24*HOUR);
+  assert.equal(groupDetail(w,g.id).members.length,3);
+});
+test('升级 v3 时保留原有群与历史，为旧成员补排退群任务且只补一次',t=>{
+  const file=savePath(t);
+  let w=makeWorld({path:file});const g=create(w);
+  for(const r of g.invitations)settleRequest(w,r);
+  sendGroup(w,g.id,{text:'旧记录'});
+  w.db.exec("DROP TABLE messenger_requests; DELETE FROM jobs WHERE kind LIKE 'social.%'; DELETE FROM meta WHERE key='messenger_contacts_initialized'; UPDATE meta SET value='3' WHERE key='schema_version'");
+  w.close();w=World.open({path:file});w.close();
+  w=World.open({path:file});t.after(()=>w.close());
+  assert.equal(jobsOf(w,'social.group.consider').length,2);
+  assert.equal(groupDetail(w,g.id).messages[0].text,'旧记录');
+});
