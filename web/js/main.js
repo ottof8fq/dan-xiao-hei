@@ -7,6 +7,8 @@ import { renderMarket } from './market.js';
 import { renderChat } from './chat.js';
 import { renderBank } from './bank.js';
 import { api, appEvents } from './api.js';
+import { renderMarketplace } from './marketplace.js';
+import { renderEcho } from './echo.js';
 
 const wallpapers = [
   { id:'violet-world', name:'星际彼岸', category:'宇宙' },
@@ -22,7 +24,7 @@ const windows = document.querySelector('#windows');
 let z = 10;
 
 // Dock 热区覆盖整个屏幕底部，避免依赖 Dock 本体的 hover 状态造成反复收放。
-const dockHotZoneHeight = 76;
+const dockHotZoneHeight = 36;
 let dockNear = false;
 function updateDockHotZone(event) {
   const near = event.clientY >= window.innerHeight - dockHotZoneHeight;
@@ -156,6 +158,7 @@ const appDefinitions = {
   settings:{name:'设置',render:renderSettings}, about:{name:'关于本机',render:renderAbout},
   bank:{name:'信宝',render:renderBank},
   store:{name:'应用市场',render:renderMarket}, xingxun:{name:'星讯',render:renderChat},
+  echo:{name:'回声',render:renderEcho}, market:{name:'星际集市',render:renderMarketplace},
 };
 function openWindow(id, selection) {
   const app=appDefinitions[id]; if(!app)return;
@@ -212,12 +215,17 @@ async function syncInstalledApps() {
   try {
     const apps=await api('/apps');
     const dock=document.querySelector('.dock');
-    const bank=apps.find(a=>a.id==='bank');
-    if(bank?.installed&&!dock.querySelector('[data-app="bank"]')) {
+    const dockApps=[
+      {id:'bank',name:'信宝',icon:'app-bank.png'},
+      {id:'market',name:'星际集市',icon:'app-market.png'},
+    ];
+    for(const item of dockApps) {
+      const app=apps.find(a=>a.id===item.id);
+      if(!app?.installed||dock.querySelector(`[data-app="${item.id}"]`))continue;
       const button=document.createElement('button');
-      button.className='dock-app';button.dataset.app='bank';button.setAttribute('aria-label','信宝');
-      button.innerHTML='<img class="app-icon" src="art/app-bank.png" alt="" draggable="false" width="56" height="56"><span class="dock-tooltip" role="tooltip">信宝</span><span class="dock-indicator" aria-hidden="true"></span>';
-      button.onclick=()=>openWindow('bank');
+      button.className='dock-app';button.dataset.app=item.id;button.setAttribute('aria-label',item.name);
+      button.innerHTML=`<img class="app-icon" src="art/${item.icon}" alt="" draggable="false" width="56" height="56"><span class="dock-tooltip" role="tooltip">${item.name}</span><span class="dock-indicator" aria-hidden="true"></span>`;
+      button.onclick=()=>openWindow(item.id);
       dock.insertBefore(button,document.querySelector('#settings-button'));
       syncDock();
     }

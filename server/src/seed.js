@@ -147,8 +147,8 @@ export function seedWorld(w, { playerName = '无名船长', shipName = '流浪�
   // —— 星网上已经有的帖子（让世界一开始就“有人住”）——
   const t0 = w.now();
   record(w, { type: 'post', actor: 'npc:vic', visibility: VIS.PUBLIC, t: t0 - 30 * HOUR, location: 'ash', payload: { text: '灰烬带今晚信号不错。有没有兄弟要一批不问来路的零件，价钱好说。' } });
-  record(w, { type: 'post', actor: 'npc:xiaoman', visibility: VIS.PUBLIC, t: t0 - 20 * HOUR, location: 'amber', payload: { text: '今天修了一艘推进器被打穿的船，船主说是撞了陨石。陨石会打出这么圆的洞吗哈哈哈' } });
-  record(w, { type: 'post', actor: 'npc:ella', visibility: VIS.PUBLIC, t: t0 - 10 * HOUR, location: 'ring', payload: { text: '征集线索：最近两个月在灰烬带附近遇到过异常情况的货船，欢迎私信，保护消息来源。' } });
+  record(w, { type: 'post', actor: 'npc:xiaoman', visibility: VIS.PUBLIC, t: t0 - 20 * HOUR, location: 'amber', payload: { text: '今天修了一艘推进器被打穿的船，船主说是撞了陨石。陨石会打出这么圆的洞吗哈哈哈', image: '/art/rotor.png' } });
+  record(w, { type: 'post', actor: 'npc:ella', visibility: VIS.PUBLIC, t: t0 - 10 * HOUR, location: 'ring', payload: { text: '征集线索：最近两个月在灰烬带附近遇到过异常情况的货船，欢迎私信，保护消息来源。', image: '/art/skyline.png' } });
   record(w, { type: 'post', actor: 'org:guild', visibility: VIS.PUBLIC, t: t0 - 8 * HOUR, location: 'ring', payload: { text: '星环商会提醒：近期灰烬带航段请结队通行。商会船队运营一切正常。' } });
   const crowd = [
     ['dock_cat', '码头猫', 'xingang', '新港今天排队排到了二号泊位，饭都凉了'],
@@ -158,6 +158,6 @@ export function seedWorld(w, { playerName = '无名船长', shipName = '流浪�
   ];
   for (const [handle, name, loc, text] of crowd) {
     createActor(w, { id: `crowd:${handle}`, kind: 'crowd', name, handle, location: loc });
-    record(w, { type: 'post', actor: `crowd:${handle}`, visibility: VIS.PUBLIC, t: t0 - w.rng.range(1, 24) * HOUR, location: loc, payload: { text } });
+    record(w, { type: 'post', actor: `crowd:${handle}`, visibility: VIS.PUBLIC, t: t0 - w.rng.range(1, 24) * HOUR, location: loc, payload: { text, ...(handle === 'dock_cat' ? { image: '/art/morning.png' } : {}) } });
   }
 }

@@ -6,7 +6,7 @@ const catalog = {
   times:{developer:'星网时报',category:'资讯',version:'3.2',intro:'每天一份来自星网的报纸。航运、港口和各地正在发生的事，都在这里。'},
   bank:{ready:true,developer:'信宝科技',category:'财务',version:'1.6',intro:'管理信用点、查看收支，随时核对每一笔转账。'},
   starmap:{developer:'航路制图室',category:'导航',version:'1.3',intro:'查阅公开航道和星系资料，查看不同星系的当地时间。'},
-  market:{developer:'集市服务社',category:'交易',version:'1.0',intro:'寻找零件、补给和二手好物，也给闲置物品找一个新主人。'},
+  market:{ready:true,developer:'集市服务社',category:'交易',version:'1.0',intro:'寻找零件、补给和二手好物，也给闲置物品找一个新主人。'},
 };
 export function renderMarket(content, {open}) {
   content.innerHTML=`<section class="market-shell"><header class="market-toolbar"><label class="market-search">${icon('search')}<input type="search" placeholder="搜索应用" aria-label="搜索应用" autocomplete="off"></label><button class="icon-button market-reload" aria-label="刷新">${icon('retry')}</button></header><div class="market-body"><div class="market-list" aria-label="应用列表"></div><aside class="market-detail" hidden></aside></div><div class="market-error" role="status"></div></section>`;

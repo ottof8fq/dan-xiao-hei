@@ -22,6 +22,6 @@ test('存档列表、独立新档、自动保存读档和路径隔离',t=>{
   assert.equal(getActor(b.world,'player:me').name,'无名船长');
   assert.deepEqual(onboardingState(resumed).missing,['gender','ship','assistant','handle']);
   assert.equal(resumed.apps().find(a=>a.id==='xingxun').installed,true);
-  assert.deepEqual(resumed.apps().filter(a=>a.installed).map(a=>a.id),['xingxun']);
+  assert.deepEqual(resumed.apps().filter(a=>a.installed).map(a=>a.id),['xingxun','market']);
   resumed.close();b.world.close();
 });

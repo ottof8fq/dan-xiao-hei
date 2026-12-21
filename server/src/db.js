@@ -168,6 +168,25 @@ export const MIGRATIONS = [
   CREATE INDEX messenger_requests_target ON messenger_requests(to_id,status);
   CREATE INDEX messenger_requests_sender ON messenger_requests(from_id,sent_at);
   `,
+  // v5：回声互动、评论与屏蔽关系。
+  `
+  CREATE TABLE IF NOT EXISTS echo_actions (
+    actor_id TEXT NOT NULL, post_id INTEGER NOT NULL REFERENCES events(id),
+    kind TEXT NOT NULL CHECK(kind IN ('like','repost')),
+    created_at INTEGER NOT NULL, PRIMARY KEY(actor_id, post_id, kind)
+  );
+  CREATE INDEX IF NOT EXISTS echo_actions_post ON echo_actions(post_id, kind);
+  CREATE TABLE IF NOT EXISTS echo_comments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL REFERENCES events(id),
+    actor_id TEXT NOT NULL, text TEXT NOT NULL, created_at INTEGER NOT NULL,
+    generated INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX IF NOT EXISTS echo_comments_post ON echo_comments(post_id, id);
+  CREATE TABLE IF NOT EXISTS echo_blocks (
+    owner_id TEXT NOT NULL, actor_id TEXT NOT NULL, created_at INTEGER NOT NULL,
+    PRIMARY KEY(owner_id, actor_id)
+  );
+  `,
 
 ];
 

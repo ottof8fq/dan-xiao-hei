@@ -394,7 +394,7 @@ export class World extends EventEmitter {
   // —— 终端和应用商店 ——
   apps() {
     const installed = getActor(this, this.playerId()).state?.apps ?? [];
-    return Object.entries(APPS).map(([id, a]) => ({ id, name: a.name, what: a.what, available: a.available !== false, installed: !onboardingOn(this) || installed.includes(id) }));
+    return Object.entries(APPS).map(([id, a]) => ({ id, name: a.name, what: a.what, available: a.available !== false, installed: a.preinstalled || !onboardingOn(this) || installed.includes(id) }));
   }
   installApp(app) { return installApp(this, app); }
 

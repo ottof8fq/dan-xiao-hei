@@ -10,6 +10,7 @@ import { DeepSeekProvider } from './ai/deepseek.js';
 import { PRESETS } from './ai/config.js';
 import { messengerRoutes, messageInput } from './messenger.js';
 import { causeChain } from './ledger.js';
+import { echoRoutes } from './echo.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'data');
@@ -71,6 +72,7 @@ function gameSession(world) {
   route('GET', '/api/chats/:id', (p, _, q) => world.chatWith(decodeURIComponent(p.id), q.get('limit') ?? 60, q.get('before') ?? Infinity));
   route('POST', '/api/chats/:id', (p, body) => { const m=messageInput(body); return { id: world.playerSend(decodeURIComponent(p.id), m.text, {sticker:m.sticker}) }; });
   messengerRoutes(route, world);
+  echoRoutes(route, world);
   route('POST', '/api/chats/:id/read', (p) => ({ marked: world.markReadByPlayer(decodeURIComponent(p.id)) }));
 
   route('GET', '/api/feed', (_, __, q) => world.feed({ limit: Number(q.get('limit')) || 40, before: Number(q.get('before')) || Infinity }));
@@ -78,7 +80,11 @@ function gameSession(world) {
   route('GET', '/api/news', () => world.news());
   route('GET', '/api/profile/:id', (p) => world.viewProfile(decodeURIComponent(p.id)));
   route('POST', '/api/friends/:id', async (p) => world.befriend(decodeURIComponent(p.id)));
-  route('GET', '/api/bank', () => world.bank());
+  route('GET', '/api/bank', (_, __, q) => world.bank({
+    q: q.get('q') ?? '',
+    limit: q.get('limit') ?? 50,
+    before: q.has('before') ? q.get('before') : Infinity,
+  }));
   route('GET', '/api/apps', () => world.apps());
   route('POST', '/api/apps/:id/install', (p) => world.installApp(decodeURIComponent(p.id)));
   route('POST', '/api/bank/transfer', (_, body) => world.playerTransfer(body.to, body.amount, body.reason));

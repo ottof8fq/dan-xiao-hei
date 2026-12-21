@@ -24,7 +24,7 @@ export const APPS = {
   times: { name: '星网时报', what: '新闻。每天早上 7 点（新港时间）出当天的报纸', core: true },
   bank: { name: '信宝', what: '账户。看余额和账单，给别人转账', core: true },
   starmap: { name: '星图', what: '星系和公开航道图，能看各地的当地时间', core: false },
-  market: { name: '集市', what: '买卖平台', core: false, available: false },
+  market: { name: '星际集市', what: '浏览商品、搜索店铺、查看详情并向卖家发送报价', core: false, preinstalled: true },
 };
 
 
@@ -59,7 +59,7 @@ export function createAssistant(w, { onboarding = false } = {}) {
 
 export const onboardingOn = (w) => w.getMeta('onboarding') === '1';
 export const installedApps = (w) => getActor(w, w.playerId()).state?.apps ?? [];
-export const hasApp = (w, app) => !onboardingOn(w) || installedApps(w).includes(app);
+export const hasApp = (w, app) => !onboardingOn(w) || APPS[app]?.preinstalled || installedApps(w).includes(app);
 
 /** 现在开局走到哪一步了 */
 export function onboardingState(w) {
@@ -153,6 +153,7 @@ export function installApp(w, app) {
   const a = APPS[app];
   if (!a) throw new Error('应用市场里没有这个应用');
   if (a.available === false) return { ok: false, reason: `${a.name}还没上架` };
+  if (a.preinstalled) return { ok: true, already: true };
   const me = getActor(w, w.playerId());
   const apps = me.state?.apps ?? [];
   if (apps.includes(app)) return { ok: true, already: true };
@@ -175,7 +176,7 @@ export function assistantContext(w, { query = '' } = {}) {
     `星网账号：${set.handle ? `@${me.handle}` : '还没有'}`,
     `所在：${w.systemName(me.location)}`,
   ].join('；');
-  const apps = me.state?.apps ?? [];
+  const apps = [...new Set([...(me.state?.apps ?? []), ...Object.entries(APPS).filter(([, app]) => app.preinstalled).map(([id]) => id)])];
   const catalog = Object.entries(APPS).map(([k, a]) => `「${a.name}」${a.available === false ? '（还没上架）' : apps.includes(k) ? '（已装）' : '（没装）'}：${a.what}`).join('\n');
   const terminal = `应用市场里的应用：\n${catalog}\n装应用的操作：${STORE_HOWTO}。\n余额：${balance(w, me.id)} 信用点。`;
   // 通知：只看得到谁发来了几条，看不到内容

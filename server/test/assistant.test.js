@@ -87,7 +87,10 @@ test('应用商店：没装就用不了（聊天只剩助理），装好后助�
   assert.throws(() => w.feed(), (e) => e.app === 'echo');
   assert.throws(() => w.news(), (e) => e.app === 'times');
   assert.throws(() => w.bank(), (e) => e.app === 'bank');
-  assert.equal(w.installApp('market').ok, false, '集市还没上架');
+  const market = w.apps().find((a) => a.id === 'market');
+  assert.equal(market.available, true, '星际集市已经上架');
+  assert.equal(market.installed, true, '星际集市与桌面图标是同一个预装应用');
+  assert.equal(w.installApp('market').already, true);
   assert.equal(w.installApp('xingxun').ok, true);
   w.playerSend('npc:zhou', '在吗');
   assert.ok(jobsOf(w, 'assistant.event').some((j) => JSON.parse(j.payload).app === 'xingxun'));
