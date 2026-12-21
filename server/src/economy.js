@@ -72,3 +72,13 @@ export function conservationCheck(w) {
 export function history(w, id, limit = 30) {
   return w.db.prepare('SELECT * FROM transfers WHERE from_id = ? OR to_id = ? ORDER BY id DESC LIMIT ?').all(id, id, limit);
 }
+
+// 图表读取一年内的全部流水，独立于明细的 30 条上限。只返回当前账户的变动。
+export function balanceTimeline(w, id) {
+  const since = w.now() - 366 * 24 * 3600_000;
+  const changes = w.db.prepare(`SELECT t, SUM(CASE WHEN to_id = ? THEN amount ELSE -amount END) AS delta
+    FROM transfers WHERE (from_id = ? OR to_id = ?) AND t >= ? AND t <= ?
+    GROUP BY t ORDER BY t`).all(id, id, id, since, w.now());
+  const openedAt = w.db.prepare('SELECT MIN(t) AS t FROM transfers WHERE from_id = ? OR to_id = ?').get(id,id).t ?? w.now();
+  return { since, openedAt, now:w.now(), opening:balance(w,id)-changes.reduce((sum,row)=>sum+row.delta,0), changes };
+}

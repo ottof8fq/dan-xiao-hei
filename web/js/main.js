@@ -5,6 +5,8 @@ import { notificationSettings, connect, notify } from './notifications.js';
 import { renderAbout } from './hardware.js';
 import { renderMarket } from './market.js';
 import { renderChat } from './chat.js';
+import { renderBank } from './bank.js';
+import { api, appEvents } from './api.js';
 
 const wallpapers = [
   { id:'violet-world', name:'星际彼岸', category:'宇宙' },
@@ -152,6 +154,7 @@ function windowButton(kind) {
 
 const appDefinitions = {
   settings:{name:'设置',render:renderSettings}, about:{name:'关于本机',render:renderAbout},
+  bank:{name:'信宝',render:renderBank},
   store:{name:'应用市场',render:renderMarket}, xingxun:{name:'星讯',render:renderChat},
 };
 function openWindow(id, selection) {
@@ -197,8 +200,26 @@ document.querySelector('#about-button').addEventListener('click',()=>openWindow(
 startMenu(state=>{
   document.addEventListener('visibilitychange', refreshClock);
   refreshClock();
+  syncInstalledApps();
+  appEvents.addEventListener('installed',syncInstalledApps);
   connect((source,target)=>{
     openWindow(source,source==='store'?target:target);
   },id=>windows.querySelector('.xingxun-window.active:not([hidden])')?.controller?.viewing(id));
   if(!state.onboarding.done)openWindow('xingxun',state.assistant.id);
 });
+
+async function syncInstalledApps() {
+  try {
+    const apps=await api('/apps');
+    const dock=document.querySelector('.dock');
+    const bank=apps.find(a=>a.id==='bank');
+    if(bank?.installed&&!dock.querySelector('[data-app="bank"]')) {
+      const button=document.createElement('button');
+      button.className='dock-app';button.dataset.app='bank';button.setAttribute('aria-label','信宝');
+      button.innerHTML='<img class="app-icon" src="art/app-bank.png" alt="" draggable="false" width="56" height="56"><span class="dock-tooltip" role="tooltip">信宝</span><span class="dock-indicator" aria-hidden="true"></span>';
+      button.onclick=()=>openWindow('bank');
+      dock.insertBefore(button,document.querySelector('#settings-button'));
+      syncDock();
+    }
+  } catch { /* 下一次安装事件时重试，不影响桌面。 */ }
+}

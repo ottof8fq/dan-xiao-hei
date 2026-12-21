@@ -24,6 +24,12 @@ test('从桌面代理安装星讯、搜索、私聊、建群、收发贴纸、�
     assert.equal(r.status,status,path);return r.json();
   };
   assert.equal((await api('/apps')).length,6);
+  await api('/bank',undefined,403);
+  await api('/apps/bank/install',{});
+  const bank=await api('/bank');
+  assert.equal(typeof bank.balance,'number');
+  assert.ok(Array.isArray(bank.timeline.changes));
+  assert.equal((await api('/apps')).find(a=>a.id==='bank').name,'信宝');
   updateState(w,w.playerId(),{apps:[]});
   await api('/messenger/contacts',undefined,403);
   await api('/chats/npc%3Azhou/read',{},403);
