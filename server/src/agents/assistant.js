@@ -22,7 +22,7 @@ export const APPS = {
   xingxun: { name: '星讯', what: '私聊、群聊、通讯录和表情。消息有“未读”“已读”；离得越远消息到得越慢', core: true },
   echo: { name: '回声', what: '公开动态。刷大家发的帖子，自己也能发帖，可以点开别人主页、关注别人', core: true },
   times: { name: '星网时报', what: '新闻。每天早上 7 点（新港时间）出当天的报纸', core: true },
-  bank: { name: '信用所', what: '账户。看余额和账单，给别人转账', core: true },
+  bank: { name: '信宝', what: '账户。看余额和账单，给别人转账', core: true },
   starmap: { name: '星图', what: '星系和公开航道图，能看各地的当地时间', core: false },
   market: { name: '集市', what: '买卖平台', core: false, available: false },
 };

@@ -6,7 +6,7 @@ import { Rng } from './rng.js';
 import { GAME_EPOCH, HOUR, MIN, nextLocalHour, fmt } from './time.js';
 import { schedule, nextDue, peekNext, finish } from './jobs.js';
 import { getActor, playerId, listActors, contactsOf, updateState, ensureRel, follow, rel } from './actors.js';
-import { balance, transfer, conservationCheck, history } from './economy.js';
+import { balance, transfer, conservationCheck, history, balanceTimeline } from './economy.js';
 import { record, VIS, rowToEvent, describe } from './ledger.js';
 import { systemOffset, commDelay } from './starmap.js';
 import { AIClient } from './ai/client.js';
@@ -345,7 +345,7 @@ export class World extends EventEmitter {
   bank() {
     this.requireApp('bank');
     const me = this.playerId();
-    return { balance: balance(this, me), history: history(this, me) };
+    return { balance: balance(this, me), history: history(this, me), timeline: balanceTimeline(this, me) };
   }
 
   state() {

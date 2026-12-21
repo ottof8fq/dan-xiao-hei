@@ -2,7 +2,7 @@ import { api, apiUrl, appEvents, saveKey } from './api.js';
 import { icon, esc, avatar } from './ui.js';
 
 const tray=document.querySelector('#alerts');
-const apps={xingxun:'星讯',store:'应用市场',settings:'设置'};
+const apps={xingxun:'星讯',store:'应用市场',settings:'设置',bank:'信宝'};
 const image=id=>'art/'+(id==='settings'?'settings':'app-'+id)+'.png';
 export function muted(id){return localStorage.getItem(saveKey('mute.'+id))==='1';}
 export function mute(id,value){

@@ -35,7 +35,7 @@ export function createDesktopServer(backendPort = Number(process.env.BACKEND_POR
   };
 
   // 只代理桌面用到的接口，设置与开发者接口不会经过此服务暴露。
-  const allowedApi = /^\/api\/(?:saves|state|apps(?:\/[^/]+\/install)?|chats(?:\/[^/]+(?:\/read)?)?|messenger\/(?:contacts(?:\/[^/]+(?:\/remove)?)?|requests(?:\/read)?|groups(?:\/[^/]+(?:\/(?:read|invite|leave)|\/members\/[^/]+\/remove)?)?)|session\/(?:start|heartbeat)|stream)$/;
+  const allowedApi = /^\/api\/(?:saves|state|bank|apps(?:\/[^/]+\/install)?|chats(?:\/[^/]+(?:\/read)?)?|messenger\/(?:contacts(?:\/[^/]+(?:\/remove)?)?|requests(?:\/read)?|groups(?:\/[^/]+(?:\/(?:read|invite|leave)|\/members\/[^/]+\/remove)?)?)|session\/(?:start|heartbeat)|stream)$/;
   function proxyApi(req,res) {
     const upstream=http.request({hostname:'127.0.0.1',port:backendPort,path:req.url,method:req.method,headers:{'content-type':'application/json'}}, response=>{
       res.writeHead(response.statusCode,{'content-type':response.headers['content-type']??'application/json','cache-control':'no-store',...(new URL(req.url,'http://x').pathname==='/api/stream'?{'connection':'keep-alive'}:{})});

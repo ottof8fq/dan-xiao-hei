@@ -1,0 +1,125 @@
+.bank-window{
+  --base:#edf4e9;--bar:#d3e8db;--sky:#a1d8ca;--rim:#6da596;--highlight:#ffffffac;
+  --ink-xb:#133f3b;--secondary:#496e63;--accent:#1a8266;--faint:#c2d8c9;
+  --key:#e0ecdf;--edge:#95b5a7;--shadow:#9bb8ac;--hover:#c8e1d0;
+  --primary:#196958;--primary-text:#f1ffe7;--primary-light:#4b9880;--primary-shadow:#0e423a;
+  --debit:#964c31;--spark:#217858;--sky-art:url(../art/xinbao-day.png);
+  --screen:#12382f;--screen-end:#091f22;--grid:#315348;
+  color-scheme:light;width:446px;height:666px;color:var(--ink-xb);background:var(--base);
+  border-color:var(--rim);box-shadow:0 0 0 3px #0b2930,0 10px #101d2366,0 24px 60px #071a2455;
+}
+.bank-window.xb-dark{
+  --base:#0c2229;--bar:#16373e;--sky:#0b1828;--rim:#42887c;--highlight:#a8fbe331;
+  --ink-xb:#ecfff1;--secondary:#a0c3bd;--accent:#70efc6;--faint:#27474b;
+  --key:#1c3e46;--edge:#3b686b;--shadow:#061820;--hover:#2b555c;
+  --primary:#6be3b5;--primary-text:#072c2c;--primary-light:#ccffe0;--primary-shadow:#248576;
+  --debit:#ffbb86;--spark:#ffe49a;--sky-art:url(../art/xinbao-night.png);
+  --screen:#0a2429;--screen-end:#06131e;--grid:#214147;
+  color-scheme:dark;
+}
+.bank-window .window-bar{
+  height:46px;background:linear-gradient(var(--key),var(--bar));border-bottom:2px solid var(--edge);
+  box-shadow:inset 0 2px var(--highlight);padding-left:24px;
+}
+.bank-window .window-title b{font-size:16px;letter-spacing:3px}
+.bank-window .window-actions button{
+  width:26px;height:26px;background:var(--key);color:var(--ink-xb);
+  border:1px solid var(--edge);box-shadow:inset 1px 1px var(--highlight),0 2px var(--shadow);
+}
+.bank-window .window-actions .xb-theme{margin-right:10px;color:var(--spark)}
+.bank-window .window-actions button:hover{background:var(--hover)}
+.bank-window .window-actions button:last-child:hover{background:#af5365;color:white}
+.bank-window .window-actions [data-action] svg{width:12px;height:12px}
+.bank-window .window-content{background:var(--base);container-type:size}
+.xinbao{height:100%;min-height:410px;position:relative}
+.xb-home{
+  height:100%;max-width:456px;margin:auto;display:flex;flex-direction:column;align-items:center;
+  padding:clamp(12px,4.5cqh,32px) 30px clamp(14px,4.5cqh,32px);
+  background:radial-gradient(ellipse 37% 92px at 50% 62px,#acffdd77,transparent),
+    linear-gradient(var(--sky),var(--base) 190px);position:relative;
+}
+.xb-dark .xb-home{
+  background:radial-gradient(ellipse 48% 112px at 50% 72px,#16736877,transparent),
+    linear-gradient(var(--sky),var(--base) 186px);
+}
+.xb-home:before{
+  content:"";position:absolute;inset:0 0 auto;height:min(220px,36cqh);
+  pointer-events:none;background:var(--sky-art) center top/100% 100% no-repeat;image-rendering:pixelated;
+}
+.xb-emblem{
+  width:76px;height:auto;position:relative;image-rendering:pixelated;
+  filter:drop-shadow(0 3px 0 #175c5933) drop-shadow(0 0 10px #7bffc066);
+}
+.xb-balance{
+  width:100%;position:relative;display:flex;justify-content:center;align-items:baseline;
+  gap:10px;margin-top:10px;container-type:inline-size;
+}
+.xb-balance strong{
+  font-size:min(72px,calc((100cqw - 38px)*1.86/var(--digits)));line-height:1.18;
+  font-weight:400;white-space:nowrap;text-shadow:0 3px var(--highlight);
+}
+.xb-dark .xb-balance strong{text-shadow:0 3px #07191d,0 0 15px #68ffc633}
+.xb-unit{width:22px;height:25px;color:var(--accent);flex:none}
+.xb-actions{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%;margin:clamp(14px,3.5cqh,24px) 0 clamp(18px,4.5cqh,32px)}
+.xb-actions button{
+  height:48px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:16px;
+  letter-spacing:3px;position:relative;background:var(--key);border:2px solid var(--edge);
+  box-shadow:inset 0 2px var(--highlight),inset 0 -3px #0d3f380f,0 3px var(--shadow);
+}
+.xb-actions .xb-transfer{
+  background:var(--primary);border-color:var(--primary);color:var(--primary-text);
+  box-shadow:inset 0 2px var(--primary-light),inset 0 -3px #0d3f381c,0 3px var(--primary-shadow);
+}
+.xb-actions button:hover{filter:brightness(1.06)}
+.xb-actions button:active{transform:translateY(2px)}
+.xb-actions svg{width:21px;height:21px}
+.xb-history svg{color:var(--accent)}
+.xb-transfer:after{content:"暂未开放";position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#244b3e;color:#eff8e7;padding:8px 10px;font-size:12px;letter-spacing:1px;opacity:0;pointer-events:none;box-shadow:2px 2px #102b2344}
+.xb-transfer:is(:hover,:focus-visible,.xb-unavailable):after{opacity:1}
+.xb-chart{width:100%;flex:1;min-height:160px;display:flex;flex-direction:column;background:repeating-linear-gradient(#d1ffe803 0 2px,transparent 2px 4px),linear-gradient(var(--screen),var(--screen-end));padding:16px 8px 14px;border:2px solid var(--rim);box-shadow:inset 0 0 0 3px #031c2177,inset 0 0 30px #06151966;position:relative;clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px))}
+.xb-periods{display:flex;justify-content:center;gap:16px;flex-shrink:0;z-index:1}
+.xb-periods button{width:42px;height:28px;padding:0;color:#93bbac;font-size:13px;border-bottom:2px solid transparent}
+.xb-periods button:hover{color:#c7f9da;background:#23483b}
+.xb-periods button[aria-pressed=true]{color:#b9f6ce;background:#2a5442;border-color:#b6edba;box-shadow:inset 0 2px #3a6850}
+.xb-plot{width:100%;min-height:0;flex:1;position:relative;margin-top:3px;cursor:crosshair;outline-offset:-4px}
+.xb-plot>svg{width:100%;height:100%;overflow:visible}
+.xb-grid{fill:none;stroke:var(--grid);stroke-width:1;stroke-dasharray:2 6}
+.xb-area{fill:url(#xb-fill)}
+.xb-line,.xb-glow{fill:none;stroke:#99fac4;stroke-width:2}
+.xb-glow{stroke:#71f2b4;stroke-width:6;opacity:.52;filter:blur(4px)}
+.xb-end{fill:#e6ffd7;filter:drop-shadow(0 0 5px #a3ffca)}
+.xb-crosshair path{stroke:#8abda4;stroke-width:1;stroke-dasharray:3 4}
+.xb-crosshair rect{fill:#efffe1;stroke:#4fca91;stroke-width:2}
+.xb-axis{display:flex;justify-content:space-between;padding:0 5%;color:#96bcab;font-size:12px;flex-shrink:0}
+.xb-tooltip{position:absolute;top:2px;transform:translateX(-50%);padding:8px 12px;background:#d7f2d7;color:#244e3b;box-shadow:0 0 0 2px #294c3c,3px 4px #071e1a66;pointer-events:none;z-index:2;white-space:nowrap;text-align:center}
+.xb-tooltip span,.xb-tooltip strong{display:block;font-weight:400;font-size:13px}
+.xb-tooltip span{font-size:10px;margin-bottom:5px;color:#567963}
+.xb-tooltip[hidden]{display:none}
+.xb-error{position:absolute;bottom:5px;font-size:12px;color:var(--debit)}
+.xb-state{height:100%;display:flex;align-items:center;justify-content:center;gap:16px;color:var(--accent)}
+.xb-state button{padding:10px;background:var(--key)}
+.xb-sheet{position:absolute;inset:0;z-index:5;background:var(--base);display:flex;flex-direction:column}
+.xb-sheet[hidden]{display:none}
+.xb-sheet header{display:flex;justify-content:space-between;align-items:center;padding:22px 28px;border-bottom:2px solid var(--faint)}
+.xb-sheet h2{font-size:20px;letter-spacing:3px;font-weight:400;margin:0}
+.xb-sheet header button{display:grid;place-items:center;padding:8px;color:var(--secondary)}
+.xb-sheet header button:hover{background:var(--hover)}
+.xb-records{overflow:auto;flex:1;padding:0 24px 24px;scrollbar-color:var(--edge) var(--base);scrollbar-width:thin}
+.xb-records article{display:flex;align-items:center;gap:14px;padding:20px 0;border-bottom:1px solid var(--faint)}
+.xb-record-icon{display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;background:var(--key);color:var(--secondary)}
+.xb-records article>div{flex:1;min-width:0}
+.xb-records strong{font-weight:400;font-size:14px;display:block;overflow-wrap:anywhere}
+.xb-records time{display:block;color:var(--secondary);font-size:11px;margin-top:7px}
+.xb-records b{font-size:17px;font-weight:400;color:var(--debit);white-space:nowrap}
+.xb-records b.incoming{color:var(--accent)}
+.xb-empty{padding-top:90px;text-align:center;color:var(--secondary)}
+.bank-window.maximized .xb-home{padding-top:40px;padding-bottom:32px}
+.bank-window.maximized .xb-chart{max-height:420px}
+@container (height < 560px){
+  .xb-home{padding-block:12px}
+  .xb-emblem{width:54px}
+  .xb-balance{margin-top:3px}
+  .xb-balance strong{font-size:min(56px,calc((100cqw - 38px)*1.86/var(--digits)))}
+  .xb-actions{margin:12px 0 18px}
+  .xb-actions button{height:42px}
+}

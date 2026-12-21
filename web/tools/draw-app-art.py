@@ -1,6 +1,7 @@
 # 开发时重绘像素资源。生产前端仅加载 PNG，无运行依赖。
 from PIL import Image, ImageDraw
 from pathlib import Path
+from xinbao import bank_icon, horizon
 ROOT=Path(__file__).resolve().parents[1]/'art'
 ROOT.mkdir(exist_ok=True)
 def save(im,name): im.save(ROOT/f'{name}.png', optimize=True)
@@ -26,8 +27,9 @@ for name,(color,light) in colors.items():
   d.rectangle((12,10,43,44),fill=white);d.rectangle((17,15,38,19),fill=color);d.rectangle((17,24,25,33),fill=color)
   for y in [24,29,34,39]:d.line((29,y,38,y),fill=color,width=2)
  elif name=='bank':
-  d.polygon([(9,22),(28,11),(46,22)],fill=white);d.rectangle((11,39,44,43),fill=white)
-  for x in [15,25,35]:d.rectangle((x,25,x+4,36),fill=white)
+  im=bank_icon()
+  horizon(False)
+  horizon(True)
  elif name=='starmap':
   for p in [(15,16),(35,14),(28,37),(43,33)]:d.rectangle((p[0]-2,p[1]-2,p[0]+2,p[1]+2),fill=white)
   d.line([(15,16),(35,14),(28,37),(15,16)],fill=white,width=1);d.line((28,37,43,33),fill=white)
