@@ -7,6 +7,7 @@ import { schedule } from '../jobs.js';
 import { directorSystem, directorUser } from '../ai/prompts.js';
 import { fmt, nextLocalHour, DAY } from '../time.js';
 import { publicLore } from '../lore.js';
+import { DAILY_NEWS_ANCHOR, ensureDailyNewsAnchor } from '../seed.js';
 
 export const NEWSROOM = 'org:times';
 export const EDITION_HOUR = 7; // 每天星历标准时 07:00 出报
@@ -69,6 +70,7 @@ export function registerDirector(w) {
       data = { stories: [] };
     }
     const published = publishEdition(w, data, { candidates, cast });
+    publishDailyEchoPost(w, published);
     w.setMeta('last_edition_at', String(now));
     schedule(w, 'edition', nextLocalHour(now + 60_000, EDITION_HOUR, 0), {}, { dedupe: 'edition' });
     w.emit('edition', published);
@@ -82,6 +84,32 @@ export function registerDirector(w) {
     }
     schedule(w, 'prices.drift', w.now() + DAY, {}, { dedupe: 'prices' });
   });
+}
+
+/** 固定播报员每天把当天已经刊发的新闻摘要同步到回声。 */
+export function publishDailyEchoPost(w, published) {
+  const anchor = ensureDailyNewsAnchor(w);
+  const now = w.now();
+  const d = new Date(now);
+  const dayKey = `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`;
+  if (w.getMeta('daily_news_anchor_day') === dayKey) return null;
+  const ids = (published?.stories ?? []).map(Number).filter(Number.isFinite);
+  const rows = ids.length
+    ? w.db.prepare(`SELECT * FROM events WHERE id IN (${ids.map(() => '?').join(',')}) ORDER BY json_extract(payload,'$.rank'), id`).all(...ids)
+    : [];
+  const lines = rows.map((row, i) => {
+    const p = JSON.parse(row.payload || '{}');
+    return `${i + 1}. ${String(p.title ?? '今日新闻').slice(0, 70)}：${String(p.body ?? '').slice(0, 150)}`;
+  });
+  const text = lines.length
+    ? `【今日新闻】\n${lines.join('\n')}`
+    : '【今日新闻】\n今日暂无新的重大公开报道，播报员将继续关注星区动态。';
+  const id = record(w, {
+    type: 'post', actor: anchor.id, visibility: VIS.PUBLIC, location: anchor.location, magnitude: 8,
+    payload: { text: text.slice(0, 600), tags: ['今日新闻', '星区播报'], dailyNews: true, edition: w.getMeta('edition_no') },
+  });
+  w.setMeta('daily_news_anchor_day', dayKey);
+  return id;
 }
 
 /** 裁判：检查总编辑交上来的版面，合规的才登报 */

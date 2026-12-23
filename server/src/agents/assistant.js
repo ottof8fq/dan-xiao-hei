@@ -21,9 +21,8 @@ export const STORE_HOWTO = '打开底部的「应用市场」，点应用名称�
 export const APPS = {
   xingxun: { name: '星讯', what: '私聊、群聊、通讯录和表情。消息有“未读”“已读”；离得越远消息到得越慢', core: true },
   echo: { name: '回声', what: '公开动态。刷大家发的帖子，自己也能发帖，可以点开别人主页、关注别人', core: true },
-  times: { name: '星网时报', what: '新闻。每天早上 7 点（新港时间）出当天的报纸', core: true },
   bank: { name: '信宝', what: '账户。看余额和账单，给别人转账', core: true },
-  starmap: { name: '星图', what: '星系和公开航道图，能看各地的当地时间', core: false },
+  starmap: { name: '星图', what: '选择六边格规划航线，探索未知星域，查看星球的居住条件和资源。每格航行需要 24 个游戏小时。', core: false },
   market: { name: '星际集市', what: '浏览商品、搜索店铺、查看详情并向卖家发送报价', core: false, preinstalled: true },
 };
 

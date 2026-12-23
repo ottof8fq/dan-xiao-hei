@@ -46,8 +46,9 @@ function pixelPath(lines){
 const pixelPaths=Object.fromEntries(Object.entries(pixelShapes).map(([name,lines])=>[name,pixelPath(lines)]));
 export const icon=(name,size=20)=>'<svg class="pixel-icon" width="'+size+'" height="'+size+'" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="'+(pixelPaths[name]??pixelPaths.info)+'"/></svg>';
 export function avatar(id, name, size='') {
-  const kind = id==='assistant:me'?'assistant':id==='npc:zhou'?'captain':id==='npc:xiaoman'?'mechanic':id.startsWith('group:')?'group':({'npc:vic':'vic','npc:ella':'ella','npc:suman':'suman','player:me':'player'}[id]??'traveler');
-  return `<span class="avatar ${size}" aria-hidden="true"><img src="art/avatar-${kind}.png" alt=""></span>`;
+  const kind = id==='assistant:me'?'assistant':id==='npc:daily-news'?'daily-news':id==='npc:zhou'?'captain':id==='npc:xiaoman'?'mechanic':id.startsWith('group:')?'group':({'npc:vic':'vic','npc:ella':'ella','npc:suman':'suman','player:me':'player'}[id]??'traveler');
+  const extension = kind === 'daily-news' ? 'svg' : 'png';
+  return `<span class="avatar ${size}" aria-hidden="true"><img src="art/avatar-${kind}.${extension}" alt=""></span>`;
 }
 export function notice(container, text) {
   let e=container.querySelector('.app-notice');

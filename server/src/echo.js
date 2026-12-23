@@ -1,4 +1,4 @@
-import { getActor, listActors } from './actors.js';
+import { getActor, listActors, isProtectedActor } from './actors.js';
 import { rowToEvent } from './ledger.js';
 
 const idOf = p => Number(p.id);
@@ -22,7 +22,7 @@ function postView(w, row) {
   const count = kind => Number(counts.find(x => x.kind === kind)?.n ?? 0);
   const commentCount = Number(w.db.prepare('SELECT COUNT(*) AS n FROM echo_comments WHERE post_id=?').get(event.id).n);
   return {
-    id: event.id, t: event.t, author: { id: author.id, name: author.name, handle: author.handle, occupation: author.persona?.occupation ?? '', location: w.systemName(author.location) },
+    id: event.id, t: event.t, author: { id: author.id, name: author.name, handle: author.handle, occupation: author.persona?.occupation ?? '', location: w.systemName(author.location), protected: isProtectedActor(author) },
     text: event.payload.text ?? '', image: event.payload.image ?? defaultImageOf(event.actor,event.payload.text), tags: event.payload.tags ?? tagsOf(event.payload.text),
     likes: count('like'), reposts: count('repost'), comments: commentCount,
     liked: !!w.db.prepare("SELECT 1 FROM echo_actions WHERE actor_id=? AND post_id=? AND kind='like'").get(me, event.id),
@@ -114,7 +114,7 @@ export function echoRoutes(route, w) {
     return commentView(w,w.db.prepare('SELECT * FROM echo_comments WHERE id=?').get(Number(result.lastInsertRowid)));
   });
   route('POST','/api/echo/blocks/:id',p=>{
-    w.requireApp('echo'); const target=decodeURIComponent(p.id);if(!getActor(w,target))throw new Error('找不到这个人');
+    w.requireApp('echo'); const target=decodeURIComponent(p.id),actor=getActor(w,target);if(!actor)throw new Error('找不到这个人');if(isProtectedActor(actor))throw new Error('宇宙新闻不能被拉黑');
     w.db.prepare('INSERT OR IGNORE INTO echo_blocks(owner_id,actor_id,created_at) VALUES(?,?,?)').run(w.playerId(),target,w.now());return {ok:true};
   });
 }

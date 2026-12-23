@@ -54,6 +54,22 @@ test('“睡觉”快进到玩家所在星系的当地 7:30', async () => {
   assert.ok(Math.abs(h - 7.5) < 0.01, `醒来应在 7:30，实际 ${h}`);
 });
 
+test('睡眠应用将世界推进到玩家当地次日 00:00', async () => {
+  const w = makeWorld();
+  const from = w.now();
+  const offset = systemOffset(w, 'xingang');
+  const result = await w.sleepUntilMidnight();
+  assert.equal(localHour(w.now(), offset), 0);
+  assert.equal(result.from, from);
+  assert.equal(result.to, w.now());
+  assert.equal(result.to - from, 16 * HOUR);
+  assert.match(result.nowText, /^星历\d+年\d+月\d+日 00:00$/);
+
+  const midnight = w.now();
+  await w.sleepUntilMidnight();
+  assert.equal(w.now() - midnight, 24 * HOUR, '零点再次睡眠应推进到下一个零点');
+});
+
 test('一个任务出错不会卡住世界，后面的任务照常执行', async () => {
   const w = makeWorld();
   const ran = [];

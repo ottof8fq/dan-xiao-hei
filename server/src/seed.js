@@ -1,6 +1,6 @@
 // 开局世界：5 个星系、5 个 NPC、3 个组织、几个路人、玩家。
 // 设定刻意留白（浪客感），只写最基础的。
-import { createActor, ensureRel, follow, adjustRel } from './actors.js';
+import { createActor, getActor, setFields, ensureRel, follow, adjustRel } from './actors.js';
 import { ensureAccount, transfer, MINT } from './economy.js';
 import { addMemory } from './memory.js';
 import { record, VIS } from './ledger.js';
@@ -14,6 +14,39 @@ export const SYSTEMS = [
   { id: 'outpost', name: '远哨', description: '边境哨站，巡防署驻扎，再往外就是没人去的地方', day_offset_h: -5 },
 ];
 export const LINKS = [['xingang', 'amber'], ['xingang', 'ring'], ['amber', 'ash'], ['ring', 'outpost']];
+export const DAILY_NEWS_ANCHOR = 'npc:daily-news';
+
+export function ensureDailyNewsAnchor(w) {
+  const existing = getActor(w, DAILY_NEWS_ANCHOR);
+  const persona = {
+    ...(existing?.persona ?? {}),
+    occupation: '宇宙新闻每日播报员',
+    bio: '固定的宇宙新闻播报员，只负责整理和发布每日新闻。',
+    personality: '客观、简洁、稳定',
+    speech: '标题明确，短句播报，不参与闲聊',
+    specialRole: 'daily-news-anchor',
+    aliases: ['宇宙新闻', '新闻播报员', '播报员'],
+  };
+  if (existing) {
+    setFields(w, DAILY_NEWS_ANCHOR, {
+      name: '宇宙新闻',
+      handle: '宇宙新闻',
+      persona,
+      state: { ...(existing.state ?? {}), specialRole: 'daily-news-anchor', status: '等待今日播报' },
+    });
+    return getActor(w, DAILY_NEWS_ANCHOR);
+  }
+  return createActor(w, {
+    id: DAILY_NEWS_ANCHOR,
+    kind: 'npc',
+    name: '宇宙新闻',
+    handle: '宇宙新闻',
+    location: 'xingang',
+    tier: 'background',
+    persona,
+    state: { specialRole: 'daily-news-anchor', status: '等待今日播报' },
+  });
+}
 
 const PRICES = { fuel: 12, food: 8, parts: 30, ore: 5 };
 
@@ -129,6 +162,7 @@ export function seedWorld(w, { playerName = '无名船长', shipName = '流浪�
     for (const [text, imp] of n.memories) addMemory(w, n.id, { text, importance: imp, t: w.now() - 5 * 24 * HOUR });
     follow(w, n.id, 'org:times');
   }
+  ensureDailyNewsAnchor(w);
   follow(w, 'player:me', 'org:times');
 
   // —— 谁认识谁 ——

@@ -49,6 +49,7 @@ export function connect(open,viewing){
     });
   }
   for(const type of ['hello','delivered','read','typing','profile','signal'])listen(type);
+  listen('news',()=>appEvents.dispatchEvent(new Event('news')));
   listen('message',m=>{
     if(!viewing(m.from))notify('xingxun',m.text,{title:m.name,chat:m.from});
   });

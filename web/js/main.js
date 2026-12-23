@@ -1,5 +1,5 @@
 import { startMenu } from './start.js';
-import { apiUrl } from './api.js';
+import { advanceToMidnight, readClock, settlingSleep } from './game-clock.js';
 import { icon } from './ui.js';
 import { notificationSettings, connect, notify } from './notifications.js';
 import { renderAbout } from './hardware.js';
@@ -9,6 +9,7 @@ import { renderBank } from './bank.js';
 import { api, appEvents } from './api.js';
 import { renderMarketplace } from './marketplace.js';
 import { renderEcho } from './echo.js';
+import { renderStarmap } from './starmap.js';
 
 const wallpapers = [
   { id:'violet-world', name:'星际彼岸', category:'宇宙' },
@@ -22,6 +23,7 @@ let current = wallpapers.find(w => w.id === localStorage.getItem(storageKey)) ||
 const wallpaper = document.querySelector('#wallpaper');
 const windows = document.querySelector('#windows');
 let z = 10;
+let sleeping = false;
 
 // Dock 热区覆盖整个屏幕底部，避免依赖 Dock 本体的 hover 状态造成反复收放。
 const dockHotZoneHeight = 36;
@@ -43,12 +45,12 @@ const pad = value => String(value).padStart(2, '0');
 wallpaper.style.backgroundImage = background(current);
 
 const clock = document.querySelector('.clock');
-let lastLocal;
+let lastLocal, lastClock;
 async function syncClock() {
   try {
-    const response = await fetch(apiUrl('/clock'), { signal: AbortSignal.timeout(3000) });
-    if (!response.ok) throw new Error('clock');
-    const { local, online } = await response.json();
+    const data = await readClock();
+    const { local, online } = data;
+    if (online && !data.preview) lastClock = data;
     // 连接中断后停留在最后一次同步的时刻。首次离线预览才使用开局时间。
     if (online || !lastLocal) lastLocal = local;
     const [, year, month, day, time] = lastLocal.match(/^星历(\d+)年(\d+)月(\d+)日 (\d\d:\d\d)$/);
@@ -157,6 +159,7 @@ function windowButton(kind) {
 const appDefinitions = {
   settings:{name:'设置',render:renderSettings}, about:{name:'关于本机',render:renderAbout},
   bank:{name:'信宝',render:renderBank},
+  starmap:{name:'星图',render:renderStarmap},
   store:{name:'应用市场',render:renderMarket}, xingxun:{name:'星讯',render:renderChat},
   echo:{name:'回声',render:renderEcho}, market:{name:'星际集市',render:renderMarketplace},
 };
@@ -197,10 +200,75 @@ function makeDraggable(el) {
     bar.addEventListener('pointermove',move);bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);
   });
 }
-document.querySelectorAll('[data-app]').forEach(button=>button.addEventListener('click',()=>openWindow(button.dataset.app))); 
+document.querySelectorAll('[data-app]').forEach(button=>button.addEventListener('click',()=>button.dataset.app==='sleep'?openSleep():openWindow(button.dataset.app)));
 document.querySelector('#about-button').addEventListener('click',()=>openWindow('about'));
 
+async function openSleep() {
+  if (sleeping) return;
+  if (settlingSleep()) {
+    notify('settings','正在结算上一次睡眠，请稍后再试。',{title:'睡眠'});
+    return;
+  }
+  sleeping=true;
+  const screen=document.createElement('dialog');
+  screen.className='sleep-screen';
+  screen.setAttribute('aria-label','正在睡眠，时间推进至次日零点');
+  screen.addEventListener('cancel',event=>event.preventDefault());
+  screen.innerHTML='<div class="sleep-clock"><span></span>:<span></span></div>';
+  const [hours,minutes]=screen.querySelectorAll('span');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function roll(field,value) {
+    const old=field.lastElementChild;
+    if (old?.textContent===value) return;
+    const next=document.createElement('b');
+    next.textContent=value;
+    field.append(next);
+    if (!old) return;
+    if (reduced) { old.remove(); return; }
+    const timing={duration:140,easing:'ease-out'};
+    old.animate({transform:['translateY(0)','translateY(-100%)']},timing).onfinish=()=>old.remove();
+    next.animate({transform:['translateY(100%)','translateY(0)']},timing);
+  }
+  document.body.append(screen);
+  screen.showModal();
+  try {
+    const [hour,minute]=lastClock.local.slice(-5).split(':').map(Number);
+    const from=hour*60+minute;
+    const display=total=>{
+      roll(hours,pad(Math.floor(total/60)%24));
+      roll(minutes,pad(total%60));
+    };
+    display(from);
+    let failed=false;
+    advanceToMidnight(lastClock).catch(()=>{
+      failed=true;
+      notify('settings','星历同步失败，已重新读取存档时间。',{title:'睡眠'});
+    });
+    // 只按动画时长滚动，最后一帧也不等后台推演。
+    const steps=reduced?1:Math.min(28,1440-from);
+    const start=performance.now();
+    for(let i=1;i<=steps&&!failed;i++){
+      await new Promise(resolve=>setTimeout(resolve,Math.max(0,start+175*i-performance.now())));
+      if(failed||i===steps||performance.now()-start>=steps*175)break;
+      const progress=1-(1-i/(steps-1))**1.4;
+      display(Math.floor(from+(1439-from)*progress));
+    }
+    if(!failed){
+      display(1440);
+      await new Promise(resolve=>setTimeout(resolve,reduced?120:450));
+    }
+  } catch {
+    notify('settings','无法进入睡眠，请检查星网连接。',{title:'睡眠'});
+  } finally {
+    screen.close();
+    screen.remove();
+    sleeping=false;
+  }
+}
+
 startMenu(state=>{
+  lastClock={local:state.nowText, now:state.now};
+  appEvents.addEventListener('clockchange',refreshClock);
   document.addEventListener('visibilitychange', refreshClock);
   refreshClock();
   syncInstalledApps();
@@ -218,6 +286,7 @@ async function syncInstalledApps() {
     const dockApps=[
       {id:'bank',name:'信宝',icon:'app-bank.png'},
       {id:'market',name:'星际集市',icon:'app-market.png'},
+      {id:'starmap',name:'星图',icon:'app-starmap.png'},
     ];
     for(const item of dockApps) {
       const app=apps.find(a=>a.id===item.id);

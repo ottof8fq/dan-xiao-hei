@@ -3,9 +3,8 @@ import { esc, icon, notice } from './ui.js';
 const catalog = {
   xingxun:{developer:'星讯通讯',category:'社交',version:'1.0',intro:'在星网另一端，找到想说话的人。支持私聊、群聊和像素表情，保留每一次送达与已读。',ready:true},
   echo:{developer:'回声社区',category:'社交',version:'2.4',intro:'看看航道上的新鲜事，分享自己的日常，也认识一些新朋友。'},
-  times:{developer:'星网时报',category:'资讯',version:'3.2',intro:'每天一份来自星网的报纸。航运、港口和各地正在发生的事，都在这里。'},
   bank:{ready:true,developer:'信宝科技',category:'财务',version:'1.6',intro:'管理信用点、查看收支，随时核对每一笔转账。'},
-  starmap:{developer:'航路制图室',category:'导航',version:'1.3',intro:'查阅公开航道和星系资料，查看不同星系的当地时间。'},
+  starmap:{ready:true,developer:'航路制图室',category:'导航',version:'1.3',intro:'从新港启航，探索未知星域，查看星球的居住条件和资源，避开黑洞和离子风暴。'},
   market:{ready:true,developer:'集市服务社',category:'交易',version:'1.0',intro:'寻找零件、补给和二手好物，也给闲置物品找一个新主人。'},
 };
 export function renderMarket(content, {open}) {

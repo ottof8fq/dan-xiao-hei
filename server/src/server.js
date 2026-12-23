@@ -66,8 +66,8 @@ function gameSession(world) {
   route('POST', '/api/session/heartbeat', () => { lastBeat = Date.now(); return { ok: true, now: world.now() }; });
   route('POST', '/api/session/stop', () => { world.stop(); return world.state(); });
   route('POST', '/api/time/sleep', async () => world.sleep());
+  route('POST', '/api/time/midnight', async () => world.sleepUntilMidnight());
   route('POST', '/api/time/wait', async (_, body) => world.waitForNext({ maxMs: Math.min(6 * 3600_000, Number(body.maxMs) || 2 * 3600_000) }));
-
   route('GET', '/api/chats', () => world.chats());
   route('GET', '/api/chats/:id', (p, _, q) => world.chatWith(decodeURIComponent(p.id), q.get('limit') ?? 60, q.get('before') ?? Infinity));
   route('POST', '/api/chats/:id', (p, body) => { const m=messageInput(body); return { id: world.playerSend(decodeURIComponent(p.id), m.text, {sticker:m.sticker}) }; });

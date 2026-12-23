@@ -31,6 +31,13 @@ export function recomputeTiers(w) {
   const now = w.now();
   const changes = [];
   for (const npc of listActors(w, ['npc'])) {
+    // 固定新闻播报员只负责每日新闻，不参与普通 NPC 的注意力和思考调度。
+    if (npc.persona?.specialRole === 'daily-news-anchor') {
+      if (npc.tier !== 'background' || npc.attention !== 0) {
+        setFields(w, npc.id, { tier: 'background', attention: 0 });
+      }
+      continue;
+    }
     const score = attentionScore(w, npc);
     let tier;
     const r = player ? rel(w, npc.id, player) : null;

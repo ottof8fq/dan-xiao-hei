@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { createGameServer } from '../src/server.js';
 import { makeWorld, settleRequest } from './helpers.js';
 import { record, VIS } from '../src/ledger.js';
+import { publishDailyEchoPost } from '../src/agents/director.js';
 
 test('回声搜索、标签、互动、评论延展、屏蔽和星讯好友申请', async t => {
   const w=makeWorld({onboarding:true});
@@ -33,4 +34,21 @@ test('回声搜索、标签、互动、评论延展、屏蔽和星讯好友申�
   const related=await api('/echo/feed?tab=following');assert.equal(related.posts.some(p=>p.id===otherPost),true);
   await api('/echo/blocks/npc%3Azhou',{});
   const blocked=await api('/echo/feed?tab=home');assert.equal(blocked.posts.some(p=>p.id===otherPost),false);
+
+  const newsId = record(w, { type: 'news', actor: 'org:times', visibility: VIS.PUBLIC, payload: { title: '港口完成换班', body: '今日港口运行平稳。', rank: 1 } });
+  publishDailyEchoPost(w, { stories: [newsId] });
+
+  const anchorFeed = await api('/echo/feed?tab=home&q=%E5%AE%87%E5%AE%99%E6%96%B0%E9%97%BB');
+  const anchorPost = anchorFeed.posts.find(p => p.author.id === 'npc:daily-news');
+  assert.ok(anchorPost);
+  assert.equal(anchorPost.author.protected, true);
+
+  const reject = async (path) => {
+    const r = await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    const data = await r.json();
+    assert.equal(r.status, 400, `${path}: ${data.error ?? ''}`);
+    return data;
+  };
+  await reject('/messenger/contacts/npc%3Adaily-news');
+  await reject('/echo/blocks/npc%3Adaily-news');
 });

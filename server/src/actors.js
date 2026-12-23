@@ -25,6 +25,10 @@ export function rowToActor(r) {
   return { ...r, persona: j.parse(r.persona, null), state: j.parse(r.state, {}) };
 }
 
+export function isProtectedActor(actor) {
+  return actor?.state?.specialRole === 'daily-news-anchor' || actor?.persona?.specialRole === 'daily-news-anchor';
+}
+
 export function listActors(w, kinds = ['npc']) {
   const ph = kinds.map(() => '?').join(',');
   return w.db.prepare(`SELECT * FROM actors WHERE kind IN (${ph}) ORDER BY created_at, id`).all(...kinds).map(rowToActor);

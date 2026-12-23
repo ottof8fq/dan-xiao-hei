@@ -11,20 +11,22 @@ export function createDesktopServer(backendPort = Number(process.env.BACKEND_POR
     // 只转发玩家所在星系的当地日期和时分，不启动世界或传递玩家资料。
     let local = fmt(GAME_EPOCH);
     let online = false;
+    let onlineNow = null;
     try {
       const state = await fetch(`http://127.0.0.1:${backendPort}/api/state${query}`, {
         signal: AbortSignal.timeout(1500), redirect: 'error',
       });
       if (state.ok) {
-        const { nowText } = await state.json();
+        const { now, nowText } = await state.json();
         if (/^星历\d+年\d+月\d+日 \d{2}:\d{2}$/.test(nowText)) {
           local = nowText;
+          onlineNow = Number.isFinite(now) ? now : null;
           online = true;
         }
       }
     } catch { /* 仅启动桌面时，以新港开局时间预览。 */ }
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    res.end(JSON.stringify({ local, online }));
+    res.end(JSON.stringify({ local, online, now: onlineNow }));
   }
 
   const root = path.dirname(fileURLToPath(import.meta.url));
@@ -35,7 +37,7 @@ export function createDesktopServer(backendPort = Number(process.env.BACKEND_POR
   };
 
   // 只代理桌面用到的接口，设置与开发者接口不会经过此服务暴露。
-  const allowedApi = /^\/api\/(?:saves|state|apps(?:\/[^/]+\/install)?|chats(?:\/[^/]+(?:\/read)?)?|bank(?:\/transfer)?|echo\/(?:feed|posts(?:\/[^/]+(?:\/(?:like|repost|comments))?)?|blocks\/[^/]+)|messenger\/(?:contacts(?:\/[^/]+(?:\/remove)?)?|requests(?:\/read)?|groups(?:\/[^/]+(?:\/(?:read|invite|leave)|\/members\/[^/]+\/remove)?)?)|session\/(?:start|heartbeat)|stream)$/;
+  const allowedApi = /^\/api\/(?:saves|state|news|time\/midnight|apps(?:\/[^/]+\/install)?|chats(?:\/[^/]+(?:\/read)?)?|bank(?:\/transfer)?|echo\/(?:feed|posts(?:\/[^/]+(?:\/(?:like|repost|comments))?)?|blocks\/[^/]+)|messenger\/(?:contacts(?:\/[^/]+(?:\/remove)?)?|requests(?:\/read)?|groups(?:\/[^/]+(?:\/(?:read|invite|leave)|\/members\/[^/]+\/remove)?)?)|session\/(?:start|heartbeat)|stream)$/;
   function proxyApi(req,res) {
     const upstream=http.request({hostname:'127.0.0.1',port:backendPort,path:req.url,method:req.method,headers:{'content-type':'application/json'}}, response=>{
       res.writeHead(response.statusCode,{'content-type':response.headers['content-type']??'application/json','cache-control':'no-store',...(new URL(req.url,'http://x').pathname==='/api/stream'?{'connection':'keep-alive'}:{})});
@@ -47,7 +49,10 @@ export function createDesktopServer(backendPort = Number(process.env.BACKEND_POR
       res.end(JSON.stringify({error:'未连接到星网'}));
     });
     // SSE 是长连接，其余请求有超时，浏览器关闭时释放上游。
-    if (!req.url.startsWith('/api/stream')) upstream.setTimeout(15000,()=>upstream.destroy());
+    if (!req.url.startsWith('/api/stream')) {
+      const timeout = req.url.startsWith('/api/time/midnight') ? 120000 : 15000;
+      upstream.setTimeout(timeout,()=>upstream.destroy());
+    }
     res.on('close',()=>upstream.destroy());
     req.pipe(upstream);
   }

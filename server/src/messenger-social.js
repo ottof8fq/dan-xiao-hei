@@ -1,5 +1,5 @@
 // 星讯社交生命周期。决定由角色的关系与性格作出，不调用模型。
-import { getActor, contactsOf, ensureRel, rel } from './actors.js';
+import { getActor, contactsOf, ensureRel, rel, isProtectedActor } from './actors.js';
 import { schedule, cancel } from './jobs.js';
 import { tx } from './db.js';
 import { record, learn, VIS } from './ledger.js';
@@ -63,7 +63,7 @@ export function requests(w){
   return w.db.prepare('SELECT * FROM messenger_requests WHERE from_id=? ORDER BY (announced_at IS NOT NULL AND read_at IS NULL) DESC,id DESC LIMIT 100').all(w.playerId()).map(r=>publicRequest(w,r));
 }
 export function requestContact(w,id){
-  w.requireApp('xingxun');person(w,id);if(id===w.playerId())throw new Error('不能添加自己');
+  w.requireApp('xingxun');const target=person(w,id);if(isProtectedActor(target))throw new Error('宇宙新闻不接受好友申请');if(id===w.playerId())throw new Error('不能添加自己');
   if(areFriends(w,w.playerId(),id))return {friend:true,id};
   const result=tx(w.db,()=>makeRequest(w,'friend',id));
   notify(w);return publicRequest(w,result);

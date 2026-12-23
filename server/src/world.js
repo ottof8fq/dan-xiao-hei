@@ -5,7 +5,7 @@ import { tx, openDb } from './db.js';
 import { Rng } from './rng.js';
 import { GAME_EPOCH, HOUR, MIN, nextLocalHour, fmt } from './time.js';
 import { schedule, nextDue, peekNext, finish } from './jobs.js';
-import { getActor, playerId, listActors, contactsOf, updateState, ensureRel, follow, rel } from './actors.js';
+import { getActor, playerId, listActors, contactsOf, updateState, ensureRel, follow, rel, isProtectedActor } from './actors.js';
 import { balance, transfer, conservationCheck, history, balanceTimeline } from './economy.js';
 import { record, VIS, rowToEvent, describe } from './ledger.js';
 import { systemOffset, commDelay } from './starmap.js';
@@ -18,7 +18,7 @@ import { registerCrowd } from './agents/crowd.js';
 import { registerMemoryKeeper } from './agents/memoryKeeper.js';
 import { registerAttention, setTier } from './attention.js';
 import { resolveDeed } from './judge.js';
-import { seedWorld } from './seed.js';
+import { seedWorld, ensureDailyNewsAnchor } from './seed.js';
 import { registerAssistant, createAssistant, installApp, hasApp, onboardingState, onboardingOn, APPS, ASSISTANT_ID } from './agents/assistant.js';
 import { syncCanon, readCanon } from './canon.js';
 import { seedContacts, registerSocial } from './messenger-social.js';
@@ -56,6 +56,7 @@ export class World extends EventEmitter {
     if (!preset) w.ai.preset = w.getMeta('preset') ?? 'standard';
     w.loadCanon(canon); // 设定集改过的话，读档时同步进来
     if (!getActor(w, ASSISTANT_ID)) createAssistant(w, { onboarding: false }); // 老存档补上助理
+    ensureDailyNewsAnchor(w);
     // 老终端保留已有的助理名，补上现在随系统提供的星讯。
     const player=getActor(w,w.playerId());
     if(onboardingOn(w) && (!player.state.profileSet?.assistant && !w.getMeta('guide_v2'))) {
@@ -192,6 +193,19 @@ export class World extends EventEmitter {
     return this.digestSince(from);
   }
 
+  /** 玩家睡到次日 00:00，当地星历与世界任务一并推进。 */
+  async sleepUntilMidnight() {
+    const me = getActor(this, this.playerId());
+    const off = systemOffset(this, me.location);
+    const from = this.now();
+    const target = nextLocalHour(from, 0, off);
+    const wasRunning = this.running;
+    this.stop();
+    await this.runUntil(target);
+    if (wasRunning) this.start();
+    return { from, to: target, now: this.now(), nowText: this.state().nowText };
+  }
+
   /** 发呆 / 等一会：快进到下一件玩家看得到的事（最多 maxMs） */
   async waitForNext({ maxMs = 2 * HOUR } = {}) {
     const from = this.now();
@@ -240,7 +254,7 @@ export class World extends EventEmitter {
 
   /** 开局引导时，没装对应的应用就用不了对应的功能 */
   requireApp(app) {
-    if (!hasApp(this, app)) { const e = new Error(`先在应用市场装「${APPS[app].name}」`); e.code = 'app_required'; e.app = app; throw e; }
+    if (!hasApp(this, app)) { const e = new Error(`先在应用市场装「${APPS[app]?.name ?? app}」`); e.code = 'app_required'; e.app = app; throw e; }
   }
 
   playerSend(to, text, { sticker = null } = {}) {
@@ -281,6 +295,7 @@ export class World extends EventEmitter {
     this.requireApp('echo');
     let a = getActor(this, id);
     if (!a) throw new Error('找不到这个人');
+    if (isProtectedActor(a)) throw new Error('宇宙新闻不接受好友申请');
     if (a.kind === 'crowd') a = await this._lock(() => promoteCrowd(this, id));
     const me = this.playerId();
     ensureRel(this, me, id);

@@ -666,3 +666,5 @@ button:disabled{cursor:default;opacity:.45}
 .echo-app button:focus-visible,.echo-app input:focus-visible,.echo-app textarea:focus-visible{outline:2px solid #a2efd6;outline-offset:2px}
 .echo-compose-top{gap:4px;padding-inline:10px;font-size:11px;white-space:nowrap}.echo-compose-top svg{flex:none}
 .echo-rank,.echo-planet-index,.echo-planet-score{font-family:Consolas,monospace;font-variant-numeric:tabular-nums}
+
+.echo-protected-author{padding:18px 17px 22px;line-height:1.8;color:#55716f}
